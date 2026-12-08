@@ -164,7 +164,16 @@ namespace MoAnToan
             g.W = 24; g.H = 24; g.raycastTarget = false;
             var le = rt.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = size; le.preferredHeight = size; le.minWidth = size; le.minHeight = size;
-            DrawIcon(g, kind, k);
+            var sp = Art.Get("ic_" + kind);
+            if (sp != null)
+            {
+                // có ảnh icon trong Resources/Art (ic_<tên>) thì dùng ảnh thay cho hình vẽ
+                var pic = UIK.RT("Pic", rt); UIK.Stretch(pic);
+                var img = pic.gameObject.AddComponent<Image>();
+                img.sprite = sp; img.preserveAspect = true; img.raycastTarget = false;
+                if (k.r < .45f && k.g < .45f && k.b < .5f && kind == "lock") img.color = new Color(1, 1, 1, .55f);
+            }
+            else DrawIcon(g, kind, k);
             g.Commit();
             return g;
         }

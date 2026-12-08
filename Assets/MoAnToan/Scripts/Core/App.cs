@@ -108,43 +108,56 @@ namespace MoAnToan
             var c = UIK.Scroll(root, 14, 18, out sr);
             UIK.Stretch((RectTransform)sr.transform);
 
-            UIK.Spacer(c, 10);
-            UIK.Txt(c, "AN TOÀN HẦM LÒ", 15, UIK.Y, FontStyle.Bold);
-            UIK.Txt(c, "Bản test 2 game", 36, UIK.Ink, FontStyle.Bold);
-            UIK.Txt(c, "Ý tưởng 5 và 6 — học và nhận diện quy định an toàn lao động trong khai thác than hầm lò.", 17, UIK.Mute);
-            UIK.Spacer(c, 4);
+            bool bg = Art.Backdrop(root, "menu_bg", 0f) != null;
+            // nền dọc: chừa phần trên để thấy tranh khu mỏ, thẻ nằm đè lên phần cỏ phía dưới
+            UIK.Spacer(c, bg ? Mathf.Max(120f, canvasRT.rect.height * 0.30f) : 10);
+            var intro = UIK.Card(c, UIK.P, 18, 4);
+            UIK.Txt(intro.transform, "AN TOÀN HẦM LÒ", 15, UIK.Y, FontStyle.Bold);
+            UIK.Txt(intro.transform, "Bản test 2 game", 30, UIK.Ink, FontStyle.Bold);
+            UIK.Txt(intro.transform, "Ý tưởng 5 và 6 — học và nhận diện quy định an toàn lao động trong khai thác than hầm lò.", 16, UIK.Mute);
 
-            GameCard(c, "5", "Chinh phục đường lò", "Thử thách mỗi ngày: trạm học 60–90 giây, tim, chuỗi ngày, ôn câu sai, xếp hạng tổ.", "book", () => new Game5().Start());
-            GameCard(c, "6", "Đường lò không sai sót", "Quan sát từng đoạn lò: an toàn thì đi tiếp, thấy bất thường thì báo cáo và chỉ ra chỗ sai.", "helmet", () => new Game6().Start());
+            GameCard(c, "5", "Chinh phục đường lò", "Thử thách mỗi ngày: trạm học 60–90 giây, tim, chuỗi ngày, ôn câu sai, xếp hạng tổ.", "book", "card5", "ic_helmet", () => new Game5().Start());
+            GameCard(c, "6", "Đường lò không sai sót", "Quan sát từng đoạn lò: an toàn thì đi tiếp, thấy bất thường thì báo cáo và chỉ ra chỗ sai.", "helmet", "card6", "ic_search", () => new Game6().Start());
 
+            var foot = UIK.Card(c, UIK.P, 14, 8);
             Button mute = null;
-            mute = UIK.Btn(c, Sfx.Muted ? "Âm thanh: Tắt" : "Âm thanh: Bật", UIK.P, UIK.Ink, 16, () =>
+            mute = UIK.Btn(foot.transform, Sfx.Muted ? "Âm thanh: Tắt" : "Âm thanh: Bật", UIK.P, UIK.Ink, 16, () =>
             {
                 Sfx.Muted = !Sfx.Muted;
                 PlayerPrefs.SetInt("mat_mute", Sfx.Muted ? 1 : 0);
                 UIK.Label(mute).text = Sfx.Muted ? "Âm thanh: Tắt" : "Âm thanh: Bật";
             }, 52);
-            UIK.Txt(c, "Nội dung câu hỏi và quy định là bản mẫu để test, cần cán bộ an toàn rà soát theo QCVN 01:2011/BCT và nội quy của đơn vị.", 13, UIK.Mute);
+            UIK.Txt(foot.transform, "Nội dung câu hỏi và quy định là bản mẫu để test, cần cán bộ an toàn rà soát theo QCVN 01:2011/BCT và nội quy của đơn vị.", 13, UIK.Mute);
             UIK.Spacer(c, 20);
         }
 
-        static void GameCard(Transform p, string num, string title, string desc, string icon, Action open)
+        static void GameCard(Transform p, string num, string title, string desc, string icon, string art, string badgePic, Action open)
         {
-            var card = UIK.Card(p, UIK.P, 18, 10);
-            var head = UIK.RT("Head", card.transform);
-            UIK.HL(head.gameObject, 12, 0, false).childForceExpandHeight = false;
-            UIK.LE(head.gameObject, 52);
-            var badge = UIK.Box(head, UIK.Y, UIK.Circle, "Badge");
-            UIK.LE(badge.gameObject, 52, 52, -1, 52, 52);
-            var ic = VG.Icon(badge.transform, icon, UIK.Dark, 30);
-            ic.rectTransform.anchoredPosition = Vector2.zero;
-            var tcol = UIK.RT("Titles", head);
-            UIK.VL(tcol.gameObject, 0);
-            UIK.LE(tcol.gameObject, -1, -1, 1);
-            UIK.Txt(tcol, "Ý tưởng " + num, 14, UIK.Y, FontStyle.Bold);
-            UIK.Txt(tcol, title, 22, UIK.Ink, FontStyle.Bold);
-            UIK.Txt(card.transform, desc, 16, UIK.Mute);
-            UIK.Btn(card.transform, "Chơi", UIK.Y, UIK.Dark, 18, open, 54);
+            var card = UIK.Card(p, UIK.P, 14, 10);
+            var row = UIK.RT("Row", card.transform);
+            var hl = UIK.HL(row.gameObject, 14, 0, false);
+            hl.childForceExpandHeight = false;
+            hl.childAlignment = TextAnchor.MiddleLeft;
+
+            // ảnh dọc 9:16 bên trái; chưa có ảnh thì dùng huy hiệu tròn như cũ
+            if (Art.Portrait(row, art, 116) == null)
+            {
+                var badge = UIK.Box(row, UIK.Y, UIK.Circle, "Badge");
+                UIK.LE(badge.gameObject, 52, 52, -1, 52, 52);
+                if (Art.Icon(badge.transform, badgePic, 44) == null)
+                {
+                    var ic = VG.Icon(badge.transform, icon, UIK.Dark, 30);
+                    ic.rectTransform.anchoredPosition = Vector2.zero;
+                }
+            }
+
+            var col = UIK.RT("Info", row);
+            UIK.VL(col.gameObject, 8);
+            UIK.LE(col.gameObject, -1, -1, 1);
+            UIK.Txt(col, "Ý tưởng " + num, 13, UIK.Y, FontStyle.Bold);
+            if (Art.Fit(col, "logo" + num, 58) == null) UIK.Txt(col, title, 20, UIK.Ink, FontStyle.Bold);
+            UIK.Txt(col, desc, 14, UIK.Mute);
+            UIK.Btn(col, "Chơi", UIK.Y, UIK.Dark, 18, open, 50);
         }
     }
 }

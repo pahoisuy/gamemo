@@ -156,6 +156,7 @@ namespace MoAnToan
             for (int l = 0; l < LV.Count; l++)
             {
                 bool lk = !IsOpen(l * 3);
+                Art.Cover(c, "lv" + (l + 1), 170, lk ? UIK.Hex("#4a4d55") : Color.white, 0.36f);
                 var band = UIK.Box(c, lk ? UIK.Hex("#1a1c20") : UIK.Hex("#2b2410"), UIK.RoundSmall, "Level");
                 var bh = UIK.HL(band.gameObject, 10, 14, false); bh.childForceExpandHeight = false; bh.childAlignment = TextAnchor.MiddleLeft;
                 var tc = UIK.RT("T", band.transform); UIK.VL(tc.gameObject, 2); UIK.LE(tc.gameObject, -1, -1, 1);
@@ -483,11 +484,14 @@ namespace MoAnToan
             var L = Data5.LV[q.lv];
             var card = UIK.Card(body, UIK.P, 18, 8);
             UIK.Txt(card.transform, "Quy định mới · Tầng " + (q.lv + 1), 15, UIK.Y, FontStyle.Bold);
-            var art = UIK.Box(card.transform, UIK.Hex("#0d0f12"), UIK.Round, "ArtBg");
-            UIK.LE(art.gameObject, 150, 150);
-            var g = UIK.RT("Art", art.transform); UIK.Stretch(g);
-            var vg = g.gameObject.AddComponent<VG>(); vg.W = 300; vg.H = 150; vg.raycastTarget = false;
-            DrawArt(vg, q.lv); vg.Commit();
+            if (Art.Cover(card.transform, "lv" + (q.lv + 1), 280, null, 0.3f) == null)
+            {
+                var art = UIK.Box(card.transform, UIK.Hex("#0d0f12"), UIK.Round, "ArtBg");
+                UIK.LE(art.gameObject, 150, 150);
+                var g = UIK.RT("Art", art.transform); UIK.Stretch(g);
+                var vg = g.gameObject.AddComponent<VG>(); vg.W = 300; vg.H = 150; vg.raycastTarget = false;
+                DrawArt(vg, q.lv); vg.Commit();
+            }
             UIK.Txt(card.transform, L.name, 23, UIK.Ink, FontStyle.Bold);
             UIK.Txt(card.transform, L.rule, 18, UIK.Ink);
             chk.interactable = true;

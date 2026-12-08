@@ -211,7 +211,7 @@ namespace MoAnToan
             var c = UIK.Scroll(root, 12, 14, out sr);
             UIK.Stretch((RectTransform)sr.transform);
             var back = UIK.Btn(c, "Về menu chính", UIK.P, UIK.Ink, 15, () => App.I.ShowMenu(), 44);
-            UIK.Txt(c, "Đường lò không sai sót", 34, UIK.Ink, FontStyle.Bold);
+            if (Art.Fit(c, "logo6", 110) == null) UIK.Txt(c, "Đường lò không sai sót", 34, UIK.Ink, FontStyle.Bold);
             UIK.Txt(c, "Đi qua từng đoạn lò. Thấy gì sai khác hình mẫu thì báo cáo, an toàn thì đi tiếp.", 16, UIK.Mute);
             RectTransform a;
             SceneHolder(c, Mathf.Min(App.ColumnWidth - 28, 420) * 440f / 360f, out a);
@@ -238,7 +238,9 @@ namespace MoAnToan
                 var b = UIK.Box(c, UIK.P, UIK.Round, "Zone");
                 var btn = b.gameObject.AddComponent<Button>();
                 var h = UIK.HL(b.gameObject, 12, 14, false); h.childForceExpandHeight = false; h.childAlignment = TextAnchor.MiddleLeft;
-                UIK.LE(b.gameObject, 68);
+                UIK.LE(b.gameObject, 84);
+                var thumb = Art.Cover(b.transform, "lv" + (i + 1), 60, open || done ? Color.white : UIK.Hex("#4a4d55"), 0.3f);
+                if (thumb != null) { var le = thumb.GetComponent<LayoutElement>(); le.minWidth = le.preferredWidth = 60; le.flexibleWidth = 0; }
                 var n = UIK.Box(b.transform, done ? UIK.G : open ? UIK.Y : UIK.P2, UIK.Circle, "N");
                 UIK.LE(n.gameObject, 40, 40, 0, 40, 40);
                 var nt = UIK.Txt(n.transform, (i + 1).ToString(), 18, open || done ? UIK.Dark : UIK.Mute, FontStyle.Bold, TextAnchor.MiddleCenter);
@@ -266,6 +268,7 @@ namespace MoAnToan
             ScrollRect sr;
             var c = UIK.Scroll(page, 12, 14, out sr);
             UIK.LE(sr.gameObject, 100).flexibleHeight = 1;
+            Art.Cover(c, "lv" + (zone + 1), 150, null, 0.33f);
             RectTransform a;
             SceneHolder(c, Mathf.Min(App.ColumnWidth - 28, 420) * 440f / 360f, out a);
             List<string> legend;

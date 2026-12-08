@@ -40,7 +40,8 @@ namespace MoAnToan
     {
         public RectTransform Root;   // khung 720×880, scale theo ô cha
         public VG G;
-        RectTransform labels;
+        RectTransform labels, sprites;
+        bool art; // có ảnh nền g6_bg -> vẽ cảnh bằng ảnh, phần nào thiếu ảnh thì vẽ bằng code
         public List<Hit> Hits = new List<Hit>();
         Dictionary<string, Vector2> anchors = new Dictionary<string, Vector2>();
         Seg c;
@@ -53,6 +54,7 @@ namespace MoAnToan
             Root.gameObject.AddComponent<ScaleFit>();
             var mask = Root.gameObject.AddComponent<RectMask2D>();
             mask.softness = Vector2Int.zero;
+            sprites = UIK.RT("Sprites", Root); UIK.Stretch(sprites);
             var g = UIK.RT("VG", Root); UIK.Stretch(g);
             G = g.gameObject.AddComponent<VG>();
             G.W = 360; G.H = 440;
@@ -141,6 +143,30 @@ namespace MoAnToan
             if (c.an.Contains(id)) Hits.Add(new Hit { id = id, r = new Rect(x, y, w, h) });
         }
 
+        /// <summary>Đặt ảnh Resources/Art/name vào khung (x, y, w, h) theo đơn vị cảnh 360×440. Trả về false nếu chưa có ảnh.</summary>
+        bool Put(string name, float x, float y, float w, float h, Color? tint = null)
+        {
+            var sp = Art.Get(name);
+            if (sp == null) return false;
+            var rt = UIK.RT(name, sprites);
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(x * 2, -y * 2);
+            rt.sizeDelta = new Vector2(w * 2, h * 2);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sp; img.preserveAspect = true; img.raycastTarget = false;
+            if (tint.HasValue) img.color = tint.Value;
+            return true;
+        }
+
+        /// <summary>Đặt ảnh đứng trên mặt đất: chân tại (cx, footY), cao h, rộng theo tỉ lệ ảnh.</summary>
+        bool PutStanding(string name, float cx, float footY, float h)
+        {
+            var sp = Art.Get(name);
+            if (sp == null) return false;
+            float w = h * sp.rect.width / sp.rect.height;
+            return Put(name, cx - w / 2, footY - h, w, h);
+        }
+
         public void Label(float x, float y, string s, float size, Color col, bool bold)
         {
             var t = UIK.Txt(labels, s, Mathf.RoundToInt(size * 2), col, bold ? FontStyle.Bold : FontStyle.Normal, TextAnchor.MiddleCenter);
@@ -156,7 +182,9 @@ namespace MoAnToan
         {
             c = seg;
             G.Clear(); Hits.Clear(); anchors.Clear();
-            UIK.Clear(labels);
+            UIK.Clear(labels); UIK.Clear(sprites);
+            art = Put("g6_bg", 0, 0, 360, 440);
+            if (art) { RenderArt(hl, tap, badges); return; }
 
             G.Rect(0, 0, 360, 440, UIK.Hex("#2c2620"));
             float[,] blot = { { 30, 200, .9f }, { 330, 140, .8f }, { 40, 330, .7f }, { 320, 400, .95f }, { 60, 90, .6f }, { 300, 60, .7f } };
@@ -277,6 +305,97 @@ namespace MoAnToan
             // ánh sáng / viền tối
             G.Rect(0, 0, 360, 14, UIK.A(Color.black, .35f));
             G.Rect(0, 0, 10, 440, UIK.A(Color.black, .3f)); G.Rect(350, 0, 10, 440, UIK.A(Color.black, .3f));
+
+            if (hl.HasValue)
+                foreach (var h in Hits) G.Outline(h.r.x - 4, h.r.y - 4, h.r.width + 8, h.r.height + 8, 3.5f, hl.Value);
+            if (tap.HasValue) { G.Circle(tap.Value.x, tap.Value.y, 12, UIK.A(Color.white, .9f)); G.Circle(tap.Value.x, tap.Value.y, 9, UIK.A(Color.black, .6f)); }
+            if (badges != null)
+                foreach (var b in badges)
+                {
+                    Vector2 a;
+                    if (!anchors.TryGetValue(b.Key, out a)) continue;
+                    G.Circle(a.x, a.y, 12.5f, UIK.Dark); G.Circle(a.x, a.y, 11, UIK.Y);
+                    Label(a.x, a.y, b.Value.ToString(), 12, UIK.Dark, true);
+                }
+            G.Commit();
+        }
+
+        // ------------------------------------------------------------------ vẽ bằng ảnh (asset Gemini)
+        // Khung đặt ảnh (đơn vị 360×440). Vùng chạm giữ đúng vị trí của bản vẽ code để luật chơi không đổi.
+        void RenderArt(Color? hl, Vector2? tap, List<KeyValuePair<string, int>> badges)
+        {
+            if (c.cart && !Put("g6_cart", 156, 200, 48, 44)) { var a = P(128, 330, .27f); var b = P(232, 425, .27f); G.Rect(a.x, a.y, b.x - a.x, b.y - a.y, UIK.Hex("#59606a")); }
+
+            // cụm cửa gió: cửa xa (cửa 2) rồi cửa gần (cửa 1)
+            if (c.doors)
+            {
+                string far = c.ds == "AB" ? "g6_door_open" : "g6_door_closed";
+                string near = c.ds != "none" ? "g6_door_open" : "g6_door_closed";
+                if (!Put(far, 128, 118, 104, 140, UIK.Hex("#9a9a9a"))) Door(.31f, c.ds == "AB", 2);
+                else { var sc = P(180, 184, .31f); Label(sc.x, sc.y - 22, "CỬA GIÓ 2", 13 * .31f * 2, UIK.Hex("#1c1600"), true); }
+                if (!Put(near, 88, 72, 184, 250)) Door(.55f, c.ds != "none", 1);
+                else { var sc = P(180, 184, .55f); Label(sc.x, sc.y - 34, "CỬA GIÓ 1", 13, UIK.Hex("#1c1600"), true); }
+                anchors["door"] = new Vector2(180, 168); AddHit("doors_open", 138, 180, 84, 150);
+            }
+
+            // ống gió dọc vách trái, gần to -> xa nhỏ
+            string duct = c.duct == "kink" ? "g6_duct_kink" : c.duct == "torn" ? "g6_duct_torn" : "g6_duct";
+            if (Put(duct, 14, 78, 168, 108))
+            {
+                AddHit("duct_kink", 70, 100, 70, 70);
+                AddHit("duct_torn", 14, 82, 70, 70);
+            }
+            anchors["duct"] = new Vector2(78, 96);
+
+            if (c.smoke) { if (!Put("g6_smoke", 248, 150, 80, 126)) { Color sm = UIK.A(UIK.Hex("#d3d5d8"), .5f); G.Polyline(VG.Cubic(new Vector2(292, 262), new Vector2(276, 240), new Vector2(304, 210), new Vector2(288, 178), 12), 7, sm); } AddHit("smoke", 254, 168, 64, 104); }
+            anchors["seam"] = new Vector2(312, 228);
+
+            if (c.water) { if (!Put("g6_water", 4, 104, 124, 336)) G.Ellipse(100, 428, 72, 8, UIK.A(UIK.Hex("#4f8fb5"), .55f)); AddHit("water", 12, 108, 96, 330); }
+            anchors["wall"] = new Vector2(30, 300);
+
+            // cảm biến CH4: treo sát nóc hoặc nằm dưới nền
+            if (c.sensor == "roof")
+            {
+                G.Line(new Vector2(269, 56), new Vector2(269, 84), 2, UIK.Hex("#222222"));
+                if (!Put("g6_sensor", 250, 82, 38, 34)) G.Rect(256, 92, 26, 18, UIK.Hex("#2b5aa8"));
+            }
+            else
+            {
+                G.Polyline(VG.Quadr(new Vector2(269, 56), new Vector2(300, 240), new Vector2(262, 380), 16), 2, UIK.Hex("#222222"), false);
+                if (!Put("g6_sensor", 244, 372, 40, 34)) G.Rect(250, 386, 28, 18, UIK.Hex("#2b5aa8"));
+                AddHit("sensor_floor", 236, 366, 56, 46);
+            }
+            anchors["sensor"] = new Vector2(292, 88);
+
+            // bảng đo: chữ số thay đổi nên vẽ bằng code
+            G.Rect(270, 326, 66, 50, UIK.Hex("#3d4a5c"));
+            G.Rect(272, 328, 62, 46, UIK.Hex("#0e1216"));
+            Label(303, 342, "CH₄ " + c.ch4.ToString("0.0").Replace('.', ',') + "%", 11.5f, UIK.Hex("#4be08a"), true);
+            Label(303, 362, c.temp + " °C", 11.5f, UIK.Hex("#4be08a"), true);
+            AddHit("ch4_high", 266, 322, 74, 58); AddHit("temp_high", 266, 322, 74, 58);
+            anchors["board"] = new Vector2(264, 320);
+
+            // biển số đoạn
+            G.Rect(136, 46, 88, 22, UIK.Hex("#1f5d3a"));
+            Label(180, 57, c.sign, 12, UIK.Hex("#e9fff1"), true);
+
+            if (c.worker != null)
+            {
+                var w = c.worker;
+                string wn = !w.helmet ? "g6_worker_nohelmet" : !w.resc ? "g6_worker_norescuer"
+                          : w.hand == "lighter" ? "g6_worker_lighter" : w.hand == "phone" ? "g6_worker_phone"
+                          : w.hand == "cigarette" ? "g6_worker_cigarette" : "g6_worker";
+                float cx = w.left ? 118 : 226, y = 424;
+                if (PutStanding(wn, cx, y, 190))
+                {
+                    AddHit("no_helmet", cx - 30, y - 190, 60, 50); AddHit("no_rescuer", cx - 40, y - 110, 80, 40);
+                    AddHit("lighter", cx - 50, y - 130, 100, 60); AddHit("phone", cx - 50, y - 130, 100, 60); AddHit("cigarette", cx - 30, y - 160, 60, 40);
+                    anchors["helmet"] = new Vector2(cx + 34, y - 180);
+                    anchors["resc"] = new Vector2(cx + 44, y - 96);
+                    anchors["hand"] = new Vector2(cx + 50, y - 70);
+                }
+                else DrawWorker(w);
+            }
 
             if (hl.HasValue)
                 foreach (var h in Hits) G.Outline(h.r.x - 4, h.r.y - 4, h.r.width + 8, h.r.height + 8, 3.5f, hl.Value);
